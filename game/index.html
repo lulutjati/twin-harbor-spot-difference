@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Harbor — Spot the Difference</title>
+<style>
+  :root{
+    --ink:#f4f1e6; --muted:#b9c4d6; --panel:#16233c; --panel2:#1d2f4f;
+    --gold:#ffc857; --teal:#2ee6c8; --red:#ff6b6b; --line:#33507e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 18% -8%, #2b4a7f 0%, transparent 60%),
+      radial-gradient(900px 500px at 88% -10%, #5b3a6e 0%, transparent 55%),
+      linear-gradient(180deg,#0b1526 0%,#0e1c33 55%,#0a1424 100%);
+    padding:14px 18px 18px;
+  }
+  header{display:flex;align-items:center;gap:16px;max-width:1420px;margin:0 auto 10px}
+  .badge{
+    width:52px;height:52px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#274b7d,#16294a);border:1px solid var(--line);
+    box-shadow:0 8px 22px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18);
+    font-size:27px;
+  }
+  h1{margin:0;font-size:30px;letter-spacing:.4px;line-height:1.05}
+  h1 .accent{color:var(--gold)}
+  .tagline{margin:3px 0 0;color:var(--muted);font-size:14px}
+  .hud{
+    margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;
+  }
+  .stat{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:13px;padding:7px 14px;text-align:center;min-width:104px;
+    box-shadow:0 6px 16px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .stat .label{font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}
+  .stat .value{font-size:24px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat.remaining .value{color:var(--gold)}
+  .stat.time.low .value{color:var(--red)}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:3px}
+  .dot{width:11px;height:11px;border-radius:50%;border:2px solid var(--gold);background:transparent}
+  .dot.found{background:var(--teal);border-color:var(--teal);box-shadow:0 0 8px rgba(46,230,200,.8)}
+  main{max-width:1420px;margin:0 auto}
+  .scene-bar{
+    display:flex;align-items:center;gap:12px;margin:2px 2px 10px;flex-wrap:wrap;
+  }
+  .scene-name{font-size:19px;font-weight:700}
+  .scene-sub{color:var(--muted);font-size:13.5px}
+  .spacer{flex:1}
+  button{
+    font:inherit;font-weight:700;color:var(--ink);cursor:pointer;
+    background:linear-gradient(180deg,#2a4a7c,#1b3358);border:1px solid #44679c;
+    border-radius:11px;padding:8px 15px;box-shadow:0 4px 12px rgba(0,0,0,.35);
+  }
+  button:hover{filter:brightness(1.15)}
+  button:disabled{opacity:.45;cursor:default;filter:none}
+  button.primary{background:linear-gradient(180deg,#ffd166,#f0a832);color:#3a2703;border-color:#ffe1a0}
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  figure{
+    margin:0;background:linear-gradient(180deg,#1c2f50,#13233f);
+    border:1px solid var(--line);border-radius:16px;padding:10px 10px 8px;
+    box-shadow:0 14px 34px rgba(0,0,0,.45);
+  }
+  figcaption{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);
+    padding:0 4px 8px;font-weight:700;
+  }
+  figcaption .side{color:var(--gold)}
+  canvas{
+    display:block;width:100%;height:auto;border-radius:10px;cursor:crosshair;
+    background:#87b5d9;outline:none;
+  }
+  canvas:focus-visible{box-shadow:0 0 0 3px var(--teal)}
+  .message{
+    min-height:30px;text-align:center;font-size:17px;font-weight:700;margin:12px 0 2px;
+  }
+  .message.good{color:var(--teal)} .message.bad{color:var(--red)} .message.info{color:var(--gold)}
+  footer{
+    max-width:1420px;margin:8px auto 0;color:var(--muted);font-size:13px;
+    display:flex;gap:18px;flex-wrap:wrap;justify-content:center;text-align:center;
+  }
+  kbd{
+    background:#22385e;border:1px solid #44679c;border-bottom-width:3px;border-radius:6px;
+    padding:1px 7px;font-family:inherit;font-weight:700;color:var(--ink);font-size:12px;
+  }
+  .overlay{
+    position:fixed;inset:0;display:none;place-items:center;z-index:10;
+    background:rgba(5,10,20,.68);backdrop-filter:blur(3px);
+  }
+  .overlay.show{display:grid}
+  .card{
+    width:min(560px,92vw);text-align:center;padding:34px 40px 30px;border-radius:22px;
+    background:linear-gradient(180deg,#21375c,#14263f);border:1px solid #44679c;
+    box-shadow:0 30px 70px rgba(0,0,0,.6);
+  }
+  .card h2{margin:0 0 6px;font-size:38px}
+  .card h2 .accent{color:var(--gold)}
+  .card p{color:var(--muted);line-height:1.55;margin:8px 0}
+  .card .big{font-size:19px;color:var(--ink)}
+  .card .row{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  .card ul{text-align:left;color:var(--muted);line-height:1.7;margin:12px auto;max-width:430px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (max-width:900px){ .boards{grid-template-columns:1fr} h1{font-size:23px} }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge" aria-hidden="true">🔍</div>
+  <div>
+    <h1>Twin <span class="accent">Harbor</span></h1>
+    <p class="tagline">Spot the difference — two harbor scenes, seven sneaky changes.</p>
+  </div>
+  <div class="hud" aria-label="Game status">
+    <div class="stat remaining">
+      <div class="label">Still hidden</div>
+      <div class="value" id="remaining">7</div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="stat time" id="timeStat">
+      <div class="label">Time left</div>
+      <div class="value" id="time">3:00</div>
+    </div>
+    <div class="stat">
+      <div class="label">Score</div>
+      <div class="value" id="score">0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Mistakes</div>
+      <div class="value" id="mistakes">0</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="scene-bar">
+    <div>
+      <span class="scene-name" id="sceneName">Scene 1 · Harbor Dusk</span>
+      <span class="scene-sub" id="sceneSub">— find all 7 differences before the light fades</span>
+    </div>
+    <div class="spacer"></div>
+    <button id="hintBtn" type="button">💡 Hint (<span id="hintsLeft">3</span>)</button>
+    <button id="pauseBtn" type="button">⏸ Pause</button>
+    <button id="restartBtn" type="button">↻ Restart</button>
+    <button id="soundBtn" type="button">🔊 Sound</button>
+  </div>
+
+  <div class="boards">
+    <figure>
+      <figcaption><span class="side">Scene A</span><span>original</span></figcaption>
+      <canvas id="boardA" width="640" height="480" tabindex="0"
+        aria-label="Left picture. Click a difference, or move the crosshair with arrow keys and press Enter."></canvas>
+    </figure>
+    <figure>
+      <figcaption><span class="side">Scene B</span><span>changed</span></figcaption>
+      <canvas id="boardB" width="640" height="480" tabindex="0"
+        aria-label="Right picture. Click a difference, or move the crosshair with arrow keys and press Enter."></canvas>
+    </figure>
+  </div>
+
+  <p class="message info" id="message">Click a spot that differs between the two pictures.</p>
+</main>
+
+<footer>
+  <span>Mouse: click either picture to mark a difference</span>
+  <span><kbd>←↑↓→</kbd> move crosshair · <kbd>Enter</kbd> guess · <kbd>Tab</kbd> switch picture</span>
+  <span><kbd>H</kbd> hint · <kbd>P</kbd> pause · <kbd>R</kbd> restart · <kbd>M</kbd> mute</span>
+  <span>Wrong guesses cost 10 seconds</span>
+</footer>
+
+<div class="overlay show" id="overlay">
+  <div class="card" id="card"></div>
+</div>
+<p class="sr" role="status" aria-live="polite" id="srStatus"></p>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
